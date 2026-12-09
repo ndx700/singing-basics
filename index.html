@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>唱歌基本功 · 开源练唱</title>
+<style>
+:root{
+  --bg:#121215; --surface:#1a1a1e; --surface2:#212126;
+  --text:#ece9e2; --muted:#9b978c; --faint:#6d6a61;
+  --accent:#d9a441; --accent-dim:rgba(217,164,65,.14);
+  --ok:#7fb069; --bad:#d96c4f;
+  --radius:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{
+  font-family:"Optimistic AI VF",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--text); font-size:16px; line-height:1.6;
+  max-width:560px; margin:0 auto; padding:0 24px 64px;
+  min-height:100vh;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+.view{display:none}
+.view.active{display:block;animation:fade .45s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- header ---------- */
+header{padding:40px 0 8px;display:flex;align-items:baseline;justify-content:space-between}
+.logo{font-size:15px;font-weight:600;letter-spacing:.02em}
+.logo .dot{color:var(--accent)}
+.oss{font-size:12px;color:var(--faint);border:1px solid #2c2c31;border-radius:999px;padding:2px 10px}
+
+/* ---------- home ---------- */
+.hero{padding:56px 0 48px}
+.hero h1{font-size:34px;font-weight:700;line-height:1.25;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{margin-top:16px;color:var(--muted);font-size:15px;max-width:300px}
+.checkup-card{
+  margin-top:8px;background:var(--surface);border-radius:var(--radius);
+  padding:24px;width:100%;text-align:left;display:block;
+}
+.checkup-card .k{font-size:12px;color:var(--accent);letter-spacing:.14em;font-weight:600}
+.checkup-card .t{margin-top:8px;font-size:19px;font-weight:600}
+.checkup-card .d{margin-top:4px;font-size:14px;color:var(--muted)}
+.checkup-card .range{margin-top:12px;font-size:14px;color:var(--text)}
+.checkup-card .range b{color:var(--accent);font-variant-numeric:tabular-nums}
+.section-label{margin:48px 0 16px;font-size:12px;color:var(--faint);letter-spacing:.14em;font-weight:600}
+.ex-list{display:flex;flex-direction:column;gap:12px}
+.ex-card{
+  background:var(--surface);border-radius:var(--radius);padding:24px;
+  width:100%;text-align:left;display:flex;align-items:center;gap:20px;
+  transition:transform .18s ease,background .18s ease;
+}
+.ex-card:active{transform:scale(.98);background:var(--surface2)}
+.ex-card .no{font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums;width:24px}
+.ex-card .tt{font-size:17px;font-weight:600}
+.ex-card .dd{font-size:13px;color:var(--muted);margin-top:2px}
+.ex-card .arrow{margin-left:auto;color:var(--faint);font-size:18px}
+.path{display:flex;flex-direction:column;gap:0;margin-top:8px}
+.stage{display:flex;gap:20px}
+.stage .rail{display:flex;flex-direction:column;align-items:center}
+.stage .pip{width:11px;height:11px;border-radius:50%;background:var(--accent);margin-top:7px;flex:none}
+.stage.locked .pip{background:#3a3a40}
+.stage .line{width:1px;flex:1;background:#2c2c31;margin:6px 0}
+.stage:last-child .line{display:none}
+.stage .body{padding-bottom:32px}
+.stage .st{font-size:16px;font-weight:600}
+.stage.locked .st{color:var(--muted)}
+.stage .sd{font-size:13px;color:var(--muted);margin-top:2px}
+.stage .tag{display:inline-block;margin-top:8px;font-size:12px;color:var(--faint);border:1px solid #2c2c31;padding:2px 10px;border-radius:999px}
+.stage .tag.on{color:var(--accent);border-color:rgba(217,164,65,.4)}
+footer{margin-top:56px;font-size:12px;color:var(--faint);text-align:center;line-height:1.9}
+
+/* ---------- practice ---------- */
+.topbar{display:flex;align-items:center;padding:32px 0 8px}
+.back{color:var(--muted);font-size:15px;padding:8px 8px 8px 0}
+.practice{padding-top:32px;text-align:center}
+.practice h2{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.practice .sub{margin-top:8px;color:var(--muted);font-size:14px;max-width:320px;margin-left:auto;margin-right:auto}
+.stage-area{margin:40px 0 8px;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+canvas.trace{width:100%;height:180px;display:block}
+.big-note{font-size:88px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big-note small{font-size:30px;color:var(--muted);font-weight:600}
+.big-num{font-size:88px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.big-num small{font-size:26px;color:var(--muted);font-weight:600}
+.hint{margin-top:16px;font-size:15px;color:var(--muted);min-height:24px}
+.hint b{color:var(--text)}
+.deviation{margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums;min-height:22px}
+.deviation.up{color:var(--bad)} .deviation.down{color:var(--bad)} .deviation.good{color:var(--ok)}
+.controls{margin-top:32px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.btn-primary{
+  background:var(--accent);color:#17130a;font-weight:700;font-size:16px;
+  border-radius:999px;padding:16px 48px;min-width:220px;
+  transition:transform .15s ease,opacity .15s ease;
+}
+.btn-primary:active{transform:scale(.96)}
+.btn-primary:disabled{opacity:.35}
+.btn-ghost{color:var(--muted);font-size:14px;padding:8px 16px}
+.monitor-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.switch{width:46px;height:27px;border-radius:999px;background:#2c2c31;position:relative;transition:background .2s;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#8a877e;transition:all .2s}
+.switch.on{background:var(--accent)}
+.switch.on::after{left:22px;background:#17130a}
+.result{margin-top:8px;font-size:15px}
+.result .score{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums}
+.result .score small{font-size:18px;color:var(--muted)}
+.result .msg{color:var(--muted);font-size:14px;margin-top:6px;max-width:300px;margin-left:auto;margin-right:auto}
+/* scale steps */
+.steps{display:flex;align-items:flex-end;gap:8px;height:180px}
+.step{flex:1;border-radius:10px 10px 4px 4px;background:var(--surface2);display:flex;align-items:flex-start;justify-content:center;padding-top:10px;font-size:14px;color:var(--muted);transition:background .25s,color .25s;font-variant-numeric:tabular-nums}
+.step.target{background:var(--accent-dim);color:var(--accent)}
+.step.done{background:var(--accent);color:#17130a;font-weight:700}
+/* rhythm beats */
+.beats{display:flex;gap:16px;justify-content:center;margin:24px 0}
+.beat{width:20px;height:20px;border-radius:50%;background:var(--surface2);transition:all .1s}
+.beat.pulse{background:#4a4a51;transform:scale(1.25)}
+.beat.cue{background:var(--accent-dim);box-shadow:0 0 0 2px rgba(217,164,65,.45)}
+.beat.cue.pulse{background:var(--accent);transform:scale(1.35)}
+.beat.hit{background:var(--ok)}
+.beat.miss{background:var(--bad)}
+.mic-tip{margin-top:24px;font-size:12px;color:var(--faint)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">唱歌基本功<span class="dot">。</span></div>
+  <div class="oss">开源 · 免费</div>
+</header>
+
+<!-- ============ HOME ============ -->
+<section class="view active" id="view-home">
+  <div class="hero">
+    <h1>唱歌不好听，<br>多半是<em>没练过</em>。</h1>
+    <p>不用识谱，不用报班。每天十分钟，把基本功一级一级练上去。</p>
+  </div>
+
+  <button class="checkup-card" id="btn-checkup">
+    <div class="k">开始之前</div>
+    <div class="t">先测测你的嗓子</div>
+    <div class="d">一分钟，测出你能唱多低、多高，后面的练习都按你的嗓子来。</div>
+    <div class="range" id="range-display" style="display:none">你的音域 <b id="range-text"></b> · 点此重测</div>
+  </button>
+
+  <div class="section-label">今日练习</div>
+  <div class="ex-list">
+    <button class="ex-card" data-go="pitch">
+      <div class="no">01</div>
+      <div><div class="tt">音准</div><div class="dd">把声音贴到线上去，唱对每一个音</div></div>
+      <div class="arrow">→</div>
+    </button>
+    <button class="ex-card" data-go="breath">
+      <div class="no">02</div>
+      <div><div class="tt">气息</div><div class="dd">一个长音唱到底，稳稳地撑住</div></div>
+      <div class="arrow">→</div>
+    </button>
+    <button class="ex-card" data-go="scale">
+      <div class="no">03</div>
+      <div><div class="tt">音阶</div><div class="dd">踩着台阶往上爬，哆来咪一级一级来</div></div>
+      <div class="arrow">→</div>
+    </button>
+    <button class="ex-card" data-go="rhythm">
+      <div class="no">04</div>
+      <div><div class="tt">节奏</div><div class="dd">踩着拍子开口，练什么时候进、进得准不准</div></div>
+      <div class="arrow">→</div>
+    </button>
+  </div>
+
+  <div class="section-label">你的路</div>
+  <div class="path">
+    <div class="stage">
+      <div class="rail"><div class="pip"></div><div class="line"></div></div>
+      <div class="body">
+        <div class="st">第一阶段 · 入门</div>
+        <div class="sd">音准、气息、音阶、节奏——先把地基打牢。</div>
+        <span class="tag on">正在这里</span>
+      </div>
+    </div>
+    <div class="stage locked">
+      <div class="rail"><div class="pip"></div><div class="line"></div></div>
+      <div class="body">
+        <div class="st">第二阶段 · 混声</div>
+        <div class="sd">弱混、强混——高音不用喊，也不用虚。</div>
+        <span class="tag">尚未开放</span>
+      </div>
+    </div>
+    <div class="stage locked">
+      <div class="rail"><div class="pip"></div></div>
+      <div class="body">
+        <div class="st">第三阶段 · 进阶</div>
+        <div class="sd">颤音、转音、共鸣——更细的手艺。</div>
+        <span class="tag">尚未开放</span>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    全部在你的手机本地运行，录音不出手机。<br>
+    开源软件 · 代码在 GitHub：ndx700/singing-basics
+  </footer>
+</section>
+
+<!-- ============ CHECKUP ============ -->
+<section class="view" id="view-checkup">
+  <div class="topbar"><button class="back" data-go="home">← 返回</button></div>
+  <div class="practice">
+    <h2>嗓子体检</h2>
+    <p class="sub">跟着提示，从你最舒服的音开始，慢慢往低滑，再慢慢往高滑。不用使劲，到头了就停。</p>
+    <div class="stage-area">
+      <div class="big-note" id="ck-note">—</div>
+      <div class="hint" id="ck-hint">点下面的按钮开始</div>
+    </div>
+    <div class="controls">
+      <button class="btn-primary" id="ck-start">开始体检</button>
+      <div class="result" id="ck-result" style="display:none">
+        <div class="msg" id="ck-msg"></div>
+      </div>
+      <button class="btn-ghost" id="ck-done" style="display:none">完成，回去练习</button>
+    </div>
+    <p class="mic-tip">需要用到麦克风，请在安静的地方测。建议戴耳机。</p>
+  </div>
+</section>
+
+<!-- ============ PITCH ============ -->
+<section class="view" id="view-pitch">
+  <div class="topbar"><button class="back" data-go="home">← 返回</button></div>
+  <div class="practice">
+    <h2>音准</h2>
+    <p class="sub">先听，再唱。横线是目标，你唱的音会画成一条线——把它贴到横线上去。</p>
+    <div class="stage-area">
+      <canvas class="trace" id="pitch-canvas" width="640" height="360"></canvas>
+      <div class="deviation" id="pitch-dev">&nbsp;</div>
+      <div class="hint" id="pitch-hint">点「开始」先听目标音</div>
+    </div>
+    <div class="controls">
+      <button class="btn-primary" id="pitch-start">开始</button>
+      <div class="result" id="pitch-result" style="display:none">
+        <div class="score"><span id="pitch-score">0</span><small> 分</small></div>
+        <div class="msg" id="pitch-msg"></div>
+      </div>
+      <label class="monitor-row">耳返（实时听见自己）<button class="switch" id="pitch-monitor" aria-label="耳返开关"></button></label>
+    </div>
+    <p class="mic-tip">开耳返请戴耳机，不然会啸叫。</p>
+  </div>
+</section>
+
+<!-- ============ BREATH ============ -->
+<section class="view" id="view-breath">
+  <div class="topbar"><button class="back" data-go="home">← 返回</button></div>
+  <div class="practice">
+    <h2>气息</h2>
+    <p class="sub">深吸一口气，唱一个舒服的长音「啊——」，尽量唱得久、唱得稳，别抖。</p>
+    <div class="stage-area">
+      <div class="big-num"><span id="br-sec">0.0</span><small> 秒</small></div>
+      <div class="hint" id="br-hint">点「开始」后，吸气，开唱</div>
+      <div class="deviation" id="br-stable">&nbsp;</div>
+    </div>
+    <div class="controls">
+      <button class="btn-primary" id="br-start">开始</button>
+      <div class="result" id="br-result" style="display:none">
+        <div class="msg" id="br-msg"></div>
+      </div>
+      <label class="monitor-row">耳返（实时听见自己）<button class="switch" id="br-monitor" aria-label="耳返开关"></button></label>
+    </div>
+    <p class="mic-tip">开耳返请戴耳机。个人最佳 <span id="br-best">—</span></p>
+  </div>
+</section>
+
+<!-- ============ SCALE ============ -->
+<section class="view" id="view-scale">
+  <div class="topbar"><button class="back" data-go="home">← 返回</button></div>
+  <div class="practice">
+    <h2>音阶</h2>
+    <p class="sub">台阶亮到哪一级，你就唱到哪一级。先听一遍，再自己爬。</p>
+    <div class="stage-area">
+      <div class="steps" id="scale-steps"></div>
+      <div class="hint" id="sc-hint">点「开始」先听一遍</div>
+    </div>
+    <div class="controls">
+      <button class="btn-primary" id="sc-start">开始</button>
+      <div class="result" id="sc-result" style="display:none">
+        <div class="msg" id="sc-msg"></div>
+      </div>
+      <label class="monitor-row">耳返（实时听见自己）<button class="switch" id="sc-monitor" aria-label="耳返开关"></button></label>
+    </div>
+    <p class="mic-tip">开耳返请戴耳机，不然会啸叫。</p>
+  </div>
+</section>
+
+<!-- ============ RHYTHM ============ -->
+<section class="view" id="view-rhythm">
+  <div class="topbar"><button class="back" data-go="home">← 返回</button></div>
+  <div class="practice">
+    <h2>节奏</h2>
+    <p class="sub">先数四拍找感觉，金色的拍子一亮，你就唱一个「哒」。看你进得准不准。</p>
+    <div class="stage-area">
+      <div class="beats" id="rh-beats"></div>
+      <div class="big-num" id="rh-count">&nbsp;</div>
+      <div class="hint" id="rh-hint">点「开始」</div>
+      <div class="deviation" id="rh-offset">&nbsp;</div>
+    </div>
+    <div class="controls">
+      <button class="btn-primary" id="rh-start">开始</button>
+      <div class="result" id="rh-result" style="display:none">
+        <div class="msg" id="rh-msg"></div>
+      </div>
+    </div>
+    <p class="mic-tip">不用耳返，跟着拍子唱出声就行。</p>
+  </div>
+</section>
+
+<script>
+"use strict";
+/* ================= 基础：音高换算 ================= */
+const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const SOLFEGE = {0:"哆",2:"来",4:"咪",5:"发",7:"嗦",9:"拉",11:"西"};
+function freqToMidi(f){ return 69 + 12*Math.log2(f/440); }
+function midiToFreq(m){ return 440*Math.pow(2,(m-69)/12); }
+function midiName(m){ m=Math.round(m); return NOTE_NAMES[((m%12)+12)%12] + (Math.floor(m/12)-1); }
+function centsOff(f, targetMidi){ return 1200*Math.log2(f/midiToFreq(targetMidi)); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+/* ================= 音频引擎（全本地） ================= */
+let AC=null, analyser=null, micStream=null, micSource=null, monitorGain=null, monitorOn=false;
+async function ensureMic(){
+  if(analyser) return true;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
+    if(AC.state==="suspended") await AC.resume();
+    micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    micSource = AC.createMediaStreamSource(micStream);
+    analyser = AC.createAnalyser(); analyser.fftSize = 2048;
+    micSource.connect(analyser);
+    monitorGain = AC.createGain(); monitorGain.gain.value = 0;
+    micSource.connect(monitorGain); monitorGain.connect(AC.destination);
+    return true;
+  }catch(e){ alert("打不开麦克风，请检查浏览器权限。"); return false; }
+}
+function setMonitor(on){
+  monitorOn = on;
+  document.querySelectorAll(".switch").forEach(s=>s.classList.toggle("on",on));
+  if(monitorGain && AC) monitorGain.gain.setTargetAtTime(on?0.9:0, AC.currentTime, 0.03);
+}
+/* 自相关测音高 */
+const _buf = new Float32Array(2048);
+function detectPitch(){
+  if(!analyser) return null;
+  analyser.getFloatTimeDomainData(_buf);
+  let rms=0; for(let i=0;i<_buf.length;i++) rms+=_buf[i]*_buf[i];
+  rms=Math.sqrt(rms/_buf.length);
+  if(rms<0.012) return null;
+  let bestOff=-1, bestCorr=0;
+  const minP=Math.floor(AC.sampleRate/600), maxP=Math.floor(AC.sampleRate/70);
+  for(let off=minP; off<maxP; off++){
+    let corr=0;
+    for(let i=0;i<_buf.length-off;i++) corr+=_buf[i]*_buf[i+off];
+    corr/=(_buf.length-off);
+    if(corr>bestCorr){ bestCorr=corr; bestOff=off; }
+  }
+  if(bestOff<0 || bestCorr<0.35) return null;
+  return {freq: AC.sampleRate/bestOff, rms};
+}
+/* 播放一个音（简单的合成钢琴感） */
+function playTone(midi, dur=1.1, when=0, vol=0.25){
+  AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+  const t0 = AC.currentTime + when;
+  const f = midiToFreq(midi);
+  const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), flt = AC.createBiquadFilter();
+  o.type="triangle"; o.frequency.value=f;
+  o2.type="sine"; o2.frequency.value=f*2;
+  const g2=AC.createGain(); g2.gain.value=0.25;
+  flt.type="lowpass"; flt.frequency.value=2400;
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol,t0+0.015);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+  o.connect(flt); o2.connect(g2); g2.connect(flt); flt.connect(g); g.connect(AC.destination);
+  o.start(t0); o2.start(t0); o.stop(t0+dur+0.05); o2.stop(t0+dur+0.05);
+}
+function playClick(hi=false, when=0){
+  AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+  const t0=AC.currentTime+when, o=AC.createOscillator(), g=AC.createGain();
+  o.type="square"; o.frequency.value=hi?1560:880;
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(0.12,t0+0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+0.07);
+  o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+0.09);
+}
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+/* ================= 导航 ================= */
+let currentView="home";
+function go(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+name).classList.add("active");
+  currentView=name;
+  window.scrollTo(0,0);
+  if(name==="home"){ setMonitor(false); refreshRange(); }
+}
+document.querySelectorAll("[data-go]").forEach(el=>{
+  el.addEventListener("click",()=>go(el.dataset.go));
+});
+document.getElementById("btn-checkup").addEventListener("click",()=>go("checkup"));
+document.querySelectorAll(".switch").forEach(s=>{
+  s.addEventListener("click",async ()=>{ if(await ensureMic()) setMonitor(!monitorOn); });
+});
+
+/* ================= 音域（本地保存） ================= */
+function getRange(){
+  try{ const r=JSON.parse(localStorage.getItem("sb-range")); if(r&&r.low&&r.high) return r; }catch(e){}
+  return {low:48, high:64};
+}
+function setRange(low,high){
+  localStorage.setItem("sb-range", JSON.stringify({low:Math.round(low),high:Math.round(high)}));
+  refreshRange();
+}
+function refreshRange(){
+  const has = !!localStorage.getItem("sb-range");
+  const el=document.getElementById("range-display");
+  if(has){ const r=getRange(); el.style.display="block";
+    document.getElementById("range-text").textContent = midiName(r.low)+" ～ "+midiName(r.high);
+  } else el.style.display="none";
+}
+refreshRange();
+function pickTarget(){
+  const r=getRange();
+  const pool=[]; for(let m=r.low+2;m<=r.high-2;m++) pool.push(m);
+  return pool[Math.floor(Math.random()*pool.length)] || 60;
+}
+
+/* ================= 体检 ================= */
+(function(){
+  const noteEl=document.getElementById("ck-note"), hint=document.getElementById("ck-hint");
+  const startBtn=document.getElementById("ck-start"), result=document.getElementById("ck-result");
+  const msg=document.getElementById("ck-msg"), doneBtn=document.getElementById("ck-done");
+  let running=false;
+  startBtn.addEventListener("click", async ()=>{
+    if(running) return; if(!await ensureMic()) return;
+    running=true; startBtn.disabled=true; result.style.display="none"; doneBtn.style.display="none";
+    const samples=[];
+    const t0=performance.now(), DUR=16000;
+    hint.innerHTML="唱一个舒服的音，然后<b>慢慢往低滑</b>，再<b>慢慢往高滑</b>……";
+    await new Promise(res=>{
+      (function loop(){
+        const p=detectPitch();
+        if(p){ const m=freqToMidi(p.freq); samples.push(m); noteEl.textContent=midiName(m); }
+        if(performance.now()-t0<DUR && currentView==="checkup") requestAnimationFrame(loop); else res();
+      })();
+    });
+    if(samples.length<30){ hint.textContent="没太听清，再试一次，声音大一点。"; startBtn.disabled=false; running=false; return; }
+    samples.sort((a,b)=>a-b);
+    const low=samples[Math.floor(samples.length*0.04)], high=samples[Math.floor(samples.length*0.96)];
+    setRange(low,high);
+    noteEl.textContent="✓";
+    hint.textContent="测好了";
+    msg.innerHTML="你的音域：<b style='color:var(--accent)'>"+midiName(low)+" ～ "+midiName(high)+"</b>。后面的练习都会按这个范围出题，不会让你够不着。";
+    result.style.display="block"; doneBtn.style.display="inline-block";
+    startBtn.textContent="重新测"; startBtn.disabled=false; running=false;
+  });
+  doneBtn.addEventListener("click",()=>go("home"));
+})();
+
+/* ================= 音准 ================= */
+(function(){
+  const cv=document.getElementById("pitch-canvas"), ctx=cv.getContext("2d");
+  const devEl=document.getElementById("pitch-dev"), hint=document.getElementById("pitch-hint");
+  const startBtn=document.getElementById("pitch-start"), result=document.getElementById("pitch-result");
+  const scoreEl=document.getElementById("pitch-score"), msgEl=document.getElementById("pitch-msg");
+  const W=cv.width,H=cv.height, SPAN=300;
+  let target=null, trace=[], raf=null;
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const midY=H/2;
+    ctx.strokeStyle="rgba(217,164,65,.9)"; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.moveTo(0,midY); ctx.lineTo(W,midY); ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.06)"; ctx.lineWidth=1;
+    [-200,-100,100,200].forEach(c=>{ const y=midY-(c/SPAN)*(H/2); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); });
+    if(trace.length>1){
+      ctx.strokeStyle="#ece9e2"; ctx.lineWidth=3; ctx.beginPath();
+      trace.forEach((c,i)=>{ const x=(i/239)*W, y=midY-(clamp(c,-SPAN,SPAN)/SPAN)*(H/2); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+      ctx.stroke();
+    }
+  }
+  draw();
+  startBtn.addEventListener("click", async ()=>{
+    if(!await ensureMic()) return;
+    cancelAnimationFrame(raf);
+    startBtn.disabled=true; result.style.display="none"; trace=[]; draw();
+    target=pickTarget();
+    hint.innerHTML="听好了，这是目标音 <b>"+(SOLFEGE[((target%12)+12)%12]||midiName(target))+"</b>（"+midiName(target)+"）";
+    playTone(target,1.4);
+    await sleep(1700);
+    if(currentView!=="pitch"){ startBtn.disabled=false; return; }
+    hint.textContent="轮到你了，唱这个音，稳住 3 秒……";
+    const centsSamples=[], t0=performance.now();
+    await new Promise(res=>{
+      (function loop(){
+        const p=detectPitch();
+        if(p){
+          const c=centsOff(p.freq,target);
+          centsSamples.push(c); trace.push(c); if(trace.length>240) trace.shift();
+          const cc=Math.round(c);
+          if(Math.abs(c)<=25){ devEl.className="deviation good"; devEl.textContent="稳住，就在这儿 ✓"; }
+          else if(c>0){ devEl.className="deviation up"; devEl.textContent="高了 "+cc+" 音分，往下压一点 ↓"; }
+          else { devEl.className="deviation down"; devEl.textContent="低了 "+(-cc)+" 音分，往上抬一点 ↑"; }
+          draw();
+        }
+        if(performance.now()-t0<3200 && currentView==="pitch") raf=requestAnimationFrame(loop); else res();
+      })();
+    });
+    if(centsSamples.length<8){ hint.textContent="没太听清，再来一次，唱大声点。"; devEl.innerHTML="&nbsp;"; startBtn.disabled=false; return; }
+    centsSamples.sort((a,b)=>a-b);
+    const med=centsSamples[Math.floor(centsSamples.length/2)];
+    const score=Math.max(0,Math.round(100-Math.abs(med)/2.2));
+    scoreEl.textContent=score;
+    msgEl.textContent = score>=85 ? "贴得很准，耳朵和嗓子对上号了。" :
+      score>=60 ? (med>0?"整体偏高，唱的时候有意往下压一点。":"整体偏低，唱的时候有意往上抬一点。") :
+      (med>0?"偏高不少，先听一遍目标音再跟，别抢。":"偏低不少，气要给足，音才站得住。");
+    hint.textContent="这一轮结束了"; result.style.display="block";
+    startBtn.textContent="再来一轮"; startBtn.disabled=false;
+  });
+})();
+
+/* ================= 气息 ================= */
+(function(){
+  const secEl=document.getElementById("br-sec"), hint=document.getElementById("br-hint");
+  const stEl=document.getElementById("br-stable"), startBtn=document.getElementById("br-start");
+  const result=document.getElementById("br-result"), msg=document.getElementById("br-msg");
+  const bestEl=document.getElementById("br-best");
+  let best=parseFloat(localStorage.getItem("sb-breath-best")||"0");
+  if(best>0) bestEl.textContent=best.toFixed(1)+" 秒";
+  let running=false;
+  startBtn.addEventListener("click", async ()=>{
+    if(running) return; if(!await ensureMic()) return;
+    running=true; startBtn.disabled=true; result.style.display="none"; stEl.innerHTML="&nbsp;";
+    secEl.textContent="0.0";
+    hint.textContent="吸气——唱「啊」，别停……";
+    let startT=null, lastHeard=null; const midis=[];
+    const wall0=performance.now();
+    await new Promise(res=>{
+      (function loop(){
+        const now=performance.now(), p=detectPitch();
+        if(p){ if(!startT) startT=now; lastHeard=now; midis.push(freqToMidi(p.freq)); }
+        if(startT) secEl.textContent=(((lastHeard||now)-startT)/1000).toFixed(1);
+        const silent = startT && (now-lastHeard>700);
+        const tooLong = now-wall0>45000;
+        if(!silent && !tooLong && currentView==="breath") requestAnimationFrame(loop); else res();
+      })();
+    });
+    const dur = startT ? (lastHeard-startT)/1000 : 0;
+    if(dur<1){
+      hint.textContent="没听清，再来一次，声音大一点、离手机近一点。";
+    }else{
+      const sorted=midis.slice().sort((a,b)=>a-b);
+      const med=sorted[Math.floor(sorted.length/2)];
+      let devSum=0; midis.forEach(m=>{ devSum+=Math.abs(m-med); });
+      const devCents=Math.round(devSum/midis.length*100);
+      stEl.className="deviation "+(devCents<=35?"good":"up");
+      stEl.textContent="平均晃动 "+devCents+" 音分"+(devCents<=35?"，挺稳的":"，试着把气匀着往外送");
+      let tier = dur>=15?"这肺活量和控制力，已经不像新手了。":dur>=10?"不错，够唱完大部分长句了。":dur>=6?"起步了，气息短板多半在这，每天练两次涨得很快。":"刚开始都这样，气沉下去、别耸肩，会越撑越久。";
+      msg.textContent="这一口气唱了 "+dur.toFixed(1)+" 秒。"+tier;
+      hint.textContent="结束了";
+      result.style.display="block";
+      if(dur>best){ best=dur; localStorage.setItem("sb-breath-best",String(dur)); bestEl.textContent=dur.toFixed(1)+" 秒"; }
+      startBtn.textContent="再来一次";
+    }
+    running=false; startBtn.disabled=false;
+  });
+})();
+
+/* ================= 音阶 ================= */
+(function(){
+  const stepsEl=document.getElementById("scale-steps"), hint=document.getElementById("sc-hint");
+  const startBtn=document.getElementById("sc-start"), result=document.getElementById("sc-result");
+  const msg=document.getElementById("sc-msg");
+  const DEGREES=[0,2,4,5,7,9,11,12], NAMES=["哆","来","咪","发","嗦","拉","西","哆"];
+  const stepEls=[];
+  DEGREES.forEach((d,i)=>{
+    const s=document.createElement("div"); s.className="step";
+    s.style.height=(56+i*16)+"px"; s.textContent=NAMES[i];
+    stepsEl.appendChild(s); stepEls.push(s);
+  });
+  function rootNote(){
+    const r=getRange();
+    let root=r.low - (((r.low%12)+12)%12); /* 向下取到 C */
+    if(root+12>r.high) root-=0; if(root<36) root+=12;
+    return root;
+  }
+  let running=false;
+  startBtn.addEventListener("click", async ()=>{
+    if(running) return; if(!await ensureMic()) return;
+    running=true; startBtn.disabled=true; result.style.display="none";
+    stepEls.forEach(s=>s.className="step");
+    const root=rootNote();
+    hint.textContent="先听一遍……";
+    for(let i=0;i<8;i++){
+      stepEls.forEach((s,j)=>s.className="step"+(j===i?" target":""));
+      playTone(root+DEGREES[i],0.85);
+      await sleep(880);
+      if(currentView!=="scale"){ running=false; startBtn.disabled=false; return; }
+    }
+    stepEls.forEach(s=>s.className="step");
+    hint.innerHTML="轮到你了，从<b>哆</b>开始，一级一级往上唱";
+    let idx=0, holdStart=null; const t0=performance.now();
+    stepEls[0].className="step target";
+    await new Promise(res=>{
+      (function loop(){
+        const p=detectPitch();
+        if(p && idx<8){
+          const c=centsOff(p.freq, root+DEGREES[idx]);
+          if(Math.abs(c)<=45){ if(!holdStart) holdStart=performance.now();
+            if(performance.now()-holdStart>260){
+              stepEls[idx].className="step done"; idx++; holdStart=null;
+              if(idx<8) stepEls[idx].className="step target";
+            }
+          } else holdStart=null;
+        }
+        if(idx<8 && performance.now()-t0<60000 && currentView==="scale") requestAnimationFrame(loop); else res();
+      })();
+    });
+    const secs=((performance.now()-t0)/1000).toFixed(0);
+    msg.textContent = idx>=8 ? ("爬完了，用了 "+secs+" 秒。台阶踩得越稳，唱歌时音与音之间就越不飘。") :
+      ("爬到第 "+(idx+1)+" 级停住了。没关系，先把前面几级唱稳，比硬够高音重要。");
+    hint.textContent="结束了"; result.style.display="block";
+    startBtn.textContent="再来一次"; startBtn.disabled=false; running=false;
+  });
+})();
+
+/* ================= 节奏 ================= */
+(function(){
+  const beatsEl=document.getElementById("rh-beats"), countEl=document.getElementById("rh-count");
+  const hint=document.getElementById("rh-hint"), offEl=document.getElementById("rh-offset");
+  const startBtn=document.getElementById("rh-start"), result=document.getElementById("rh-result");
+  const msg=document.getElementById("rh-msg");
+  const BPM=72, BEAT=60000/BPM, TOTAL=8, CUE_FROM=4;
+  const dots=[];
+  for(let i=0;i<TOTAL;i++){ const d=document.createElement("div"); d.className="beat"+(i>=CUE_FROM?" cue":""); beatsEl.appendChild(d); dots.push(d); }
+  let running=false;
+  startBtn.addEventListener("click", async ()=>{
+    if(running) return; if(!await ensureMic()) return;
+    running=true; startBtn.disabled=true; result.style.display="none"; offEl.innerHTML="&nbsp;";
+    dots.forEach(d=>{ d.className="beat"+(dots.indexOf(d)>=CUE_FROM?" cue":""); });
+    hint.textContent="数着拍子，金点亮了就唱「哒」";
+    const t0=performance.now()+350;
+    const beatTimes=[]; for(let i=0;i<TOTAL;i++) beatTimes.push(t0+i*BEAT);
+    const hits=new Array(TOTAL).fill(null);
+    let lastRms=0, armed=true;
+    await new Promise(res=>{
+      (function loop(){
+        const now=performance.now();
+        const idx=Math.floor((now-t0)/BEAT);
+        if(idx>=0 && idx<TOTAL){
+          dots.forEach((d,i)=>d.classList.toggle("pulse", i===idx));
+          countEl.textContent = idx<CUE_FROM ? (idx+1) : "唱";
+          if(idx===CUE_FROM && hint.textContent.indexOf("金点")<0) hint.textContent="金点亮了就唱「哒」";
+        }
+        const p=detectPitch();
+        const rms=p?p.rms:0;
+        if(idx>=CUE_FROM-0 && now>=t0+CUE_FROM*BEAT-200){
+          if(armed && rms>0.05 && lastRms<=0.05){
+            let bestI=-1,bestAbs=1e9;
+            for(let i=CUE_FROM;i<TOTAL;i++){ const off=now-beatTimes[i]; if(Math.abs(off)<bestAbs){bestAbs=Math.abs(off);bestI=i;} }
+            if(bestI>=0 && bestAbs<BEAT*0.55 && hits[bestI]===null){ hits[bestI]=now-beatTimes[bestI]; }
+            armed=false;
+          }
+          if(rms<0.02) armed=true;
+        }
+        lastRms=rms;
+        if(now<t0+TOTAL*BEAT+300 && currentView==="rhythm") requestAnimationFrame(loop); else res();
+      })();
+    });
+    dots.forEach((d,i)=>{ d.classList.remove("pulse"); if(i>=CUE_FROM) d.classList.add(hits[i]===null?"miss":"hit"); });
+    countEl.innerHTML="&nbsp;";
+    const got=hits.slice(CUE_FROM).filter(h=>h!==null);
+    if(!got.length){ hint.textContent="一个都没对上——可能唱得太轻，或者没跟上拍子，再试一次。"; }
+    else{
+      const avg=got.reduce((a,b)=>a+Math.abs(b),0)/got.length;
+      const signed=got.reduce((a,b)=>a+b,0)/got.length;
+      offEl.className="deviation "+(avg<=90?"good":"up");
+      offEl.textContent="平均偏差 "+Math.round(avg)+" 毫秒（"+(signed>25?"整体偏慢，容易拖拍":signed<-25?"整体偏快，容易抢拍":"踩得挺正")+"）";
+      msg.textContent="对上了 "+got.length+" / 4 拍。"+(avg<=90?"这个进点意识已经很不错了。":"把拍子先在心里数稳，唱出口之前拍子不能停。");
+      hint.textContent="结束了";
+    }
+    result.style.display="block";
+    startBtn.textContent="再来一次"; startBtn.disabled=false; running=false;
+  });
+})();
+</script>
+</body>
+</html>
