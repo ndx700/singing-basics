@@ -226,7 +226,7 @@ canvas.trace{width:100%;height:180px;display:block}
   <div class="topbar"><button class="back" data-go="home">← 返回</button></div>
   <div class="practice">
     <h2>音准</h2>
-    <p class="sub">先听，再唱。横线是目标，你唱的音会画成一条线——把它贴到横线上去。</p>
+    <p class="sub">一段一段来，一共四段：每段先放给你听，听清了再轮到你唱。横线是目标，你唱的音会画成一条线——把它贴到横线上去。没听清就点「再听一次」。</p>
     <div class="stage-area">
       <canvas class="trace" id="pitch-canvas" width="640" height="360"></canvas>
       <div class="deviation" id="pitch-dev">&nbsp;</div>
@@ -234,6 +234,7 @@ canvas.trace{width:100%;height:180px;display:block}
     </div>
     <div class="controls">
       <button class="btn-primary" id="pitch-start">开始</button>
+      <button class="btn-ghost" id="pitch-replay" style="display:none">再听一次这段</button>
       <div class="result" id="pitch-result" style="display:none">
         <div class="score"><span id="pitch-score">0</span><small> 分</small></div>
         <div class="msg" id="pitch-msg"></div>
@@ -465,6 +466,7 @@ function pickTarget(){
   const devEl=document.getElementById("pitch-dev"), hint=document.getElementById("pitch-hint");
   const startBtn=document.getElementById("pitch-start"), result=document.getElementById("pitch-result");
   const scoreEl=document.getElementById("pitch-score"), msgEl=document.getElementById("pitch-msg");
+  const replayBtn=document.getElementById("pitch-replay");
   const W=cv.width,H=cv.height, SPAN=300;
   let target=null, trace=[], raf=null;
   function draw(){
@@ -481,16 +483,18 @@ function pickTarget(){
     }
   }
   draw();
-  startBtn.addEventListener("click", async ()=>{
-    if(!await ensureMic()) return;
-    cancelAnimationFrame(raf);
-    startBtn.disabled=true; result.style.display="none"; trace=[]; draw();
+  replayBtn.addEventListener("click",()=>{ if(target!=null) playTone(target,1.6); });
+  async function singSegment(idx,total){
     target=pickTarget();
-    hint.innerHTML="听好了，这是目标音 <b>"+(SOLFEGE[((target%12)+12)%12]||midiName(target))+"</b>（"+midiName(target)+"）";
-    playTone(target,1.4);
-    await sleep(1700);
-    if(currentView!=="pitch"){ startBtn.disabled=false; return; }
-    hint.textContent="轮到你了，唱这个音，稳住 3 秒……";
+    trace=[]; draw();
+    hint.innerHTML="第 "+(idx+1)+" / "+total+" 段——先听，目标音 <b>"+(SOLFEGE[((target%12)+12)%12]||midiName(target))+"</b>（"+midiName(target)+"）";
+    devEl.innerHTML="&nbsp;";
+    replayBtn.style.display="none";
+    playTone(target,1.6);
+    await sleep(1900);
+    if(currentView!=="pitch") return null;
+    hint.textContent="轮到你了，唱这个音，稳住 3 秒……没把握就点「再听一次这段」";
+    replayBtn.style.display="inline-block";
     const centsSamples=[], t0=performance.now();
     await new Promise(res=>{
       (function loop(){
@@ -507,15 +511,32 @@ function pickTarget(){
         if(performance.now()-t0<3200 && currentView==="pitch") raf=requestAnimationFrame(loop); else res();
       })();
     });
-    if(centsSamples.length<8){ hint.textContent="没太听清，再来一次，唱大声点。"; devEl.innerHTML="&nbsp;"; startBtn.disabled=false; return; }
+    replayBtn.style.display="none";
+    if(centsSamples.length<8) return null;
     centsSamples.sort((a,b)=>a-b);
     const med=centsSamples[Math.floor(centsSamples.length/2)];
-    const score=Math.max(0,Math.round(100-Math.abs(med)/2.2));
-    scoreEl.textContent=score;
-    msgEl.textContent = score>=85 ? "贴得很准，耳朵和嗓子对上号了。" :
-      score>=60 ? (med>0?"整体偏高，唱的时候有意往下压一点。":"整体偏低，唱的时候有意往上抬一点。") :
-      (med>0?"偏高不少，先听一遍目标音再跟，别抢。":"偏低不少，气要给足，音才站得住。");
-    hint.textContent="这一轮结束了"; result.style.display="block";
+    return { med:med, score:Math.max(0,Math.round(100-Math.abs(med)/2.2)) };
+  }
+  startBtn.addEventListener("click", async ()=>{
+    if(!await ensureMic()) return;
+    cancelAnimationFrame(raf);
+    startBtn.disabled=true; result.style.display="none";
+    const TOTAL=4, got=[];
+    for(let i=0;i<TOTAL;i++){
+      const r=await singSegment(i,TOTAL);
+      if(currentView!=="pitch"){ startBtn.disabled=false; return; }
+      if(r) got.push(r);
+      if(i<TOTAL-1){ hint.textContent="这段 "+(r?r.score+" 分":"没听清")+"，下一段马上来……"; await sleep(1100); }
+    }
+    if(!got.length){ hint.textContent="都没太听清，再来一次，唱大声点。"; devEl.innerHTML="&nbsp;"; startBtn.disabled=false; return; }
+    const avg=Math.round(got.reduce((s,r)=>s+r.score,0)/got.length);
+    const medAvg=got.reduce((s,r)=>s+r.med,0)/got.length;
+    scoreEl.textContent=avg;
+    msgEl.textContent="四段得分："+got.map(r=>r.score).join(" · ")+"。"+(
+      avg>=85 ? "贴得很准，耳朵和嗓子对上号了。" :
+      avg>=60 ? (medAvg>0?"整体偏高，唱的时候有意往下压一点。":"整体偏低，唱的时候有意往上抬一点。") :
+      (medAvg>0?"偏高不少，每段先听清再跟，别抢。":"偏低不少，气要给足，音才站得住。"));
+    hint.textContent="四段都唱完了"; result.style.display="block";
     startBtn.textContent="再来一轮"; startBtn.disabled=false;
   });
 })();
